@@ -1,3 +1,5 @@
+def registry = 'https://trialhmchr9.jfrog.io/'
+
 pipeline {
     agent any
 
