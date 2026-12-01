@@ -9,8 +9,17 @@ pipeline {
 
         stage("build") {
             steps {
-                sh 'mvn clean deploy'
-            }
+                echo "build started"
+                sh 'mvn clean deploy -Dmaven.test.skip=true'
+                echo "build completed"
+             }
+        }
+        stage ("test") {
+            steps {
+                echo "test started"
+                sh 'mvn surefire-report:report'
+                echo "build completed"
+             }
         }
 
         stage('SonarQube analysis') {
@@ -24,6 +33,38 @@ pipeline {
                 }
             }
         }
+            
+         stage("Jar Publish") {
+    steps {
+        script {
+            echo '<---------------- Jar Publish Started ---------------->'
+
+            def server = Artifactory.newServer url: registry + "/artifactory", credentialsId: "Jfrog_credentials"
+
+            def properties = "buildid=${env.BUILD_ID},commitid=${GIT_COMMIT}"
+
+            def uploadSpec = """{
+                "files": [
+                    {
+                        "pattern": "jarstaging/(*)",
+                        "target": "pralay-libs-release-local/{1}",
+                        "flat": "false",
+                        "props": "${properties}",
+                        "exclusions": [ "*.sha1", "*.md5" ]
+                    }
+                ]
+            }"""
+
+            def buildInfo = server.upload(uploadSpec)
+            buildInfo.env.collect()
+            server.publishBuildInfo(buildInfo)
+
+            echo '<---------------- Jar Publish Ended ---------------->'
+   
+
+               }
+           }
+       }
 
     }
 }
